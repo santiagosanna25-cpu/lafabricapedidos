@@ -414,6 +414,7 @@ img{max-width:100%;display:block}
             <button class="modo-btn" id="btnPublico" onclick="setModoPublico(true)">Venta al Público (+15%)</button>
         </div>
         <button class="pegar-btn" onclick="abrirPegar()">📋 Pegar pedido</button>
+        <button class="pegar-btn" onclick="abrirPegarImprimir()">🖨️ Pegar e imprimir</button>
         <button class="pegar-btn" onclick="abrirPrecios()">✏️ Editar precios</button>
     </div>
 </div>
@@ -557,6 +558,22 @@ img{max-width:100%;display:block}
         </div>
         <button class="open-cart" style="width:100%" onclick="cargarPegado()">Cargar al carrito</button>
         <div id="pegarMsg"></div>
+    </div>
+</div>
+
+<div class="sheet" id="pegarImprimirSheet">
+    <div class="drawer-head">
+        <h2>🖨️ Pegar e imprimir</h2>
+        <button class="close-btn" onclick="cerrarModales()">×</button>
+    </div>
+    <div class="drawer-body">
+        <div class="field">
+            <label for="wpTexto">PEGÁ ACÁ EL PEDIDO DE WHATSAPP</label>
+            <textarea id="wpTexto" rows="9" placeholder="🧀 *PEDIDO - LA FÁBRICA*&#10;👤 Cliente: Amaya&#10;..." oninput="wpLeer()"></textarea>
+        </div>
+        <div id="wpVista"></div>
+        <button class="open-cart" id="wpBtn" style="width:100%;opacity:.45" onclick="wpImprimir()" disabled>🖨️ Enviar a la impresora</button>
+        <div id="wpMsg"></div>
     </div>
 </div>
 
@@ -831,6 +848,7 @@ function cerrarModales(){
     document.getElementById("backdrop2").classList.remove("open");
     document.getElementById("saboresSheet").classList.remove("open");
     document.getElementById("pegarSheet").classList.remove("open");
+    document.getElementById("pegarImprimirSheet").classList.remove("open");
     document.getElementById("preciosSheet").classList.remove("open");
     document.body.style.overflow = "";
     saborBase = null;
@@ -915,6 +933,124 @@ function cargarPegado(){
     document.getElementById("pegarTexto").value = "";
     cerrarModales();
     abrirCarrito();
+}
+
+/* ===== Pegar pedido de WhatsApp e imprimir ===== */
+let wpPedido = null;
+const wpMoney = t => parseInt(String(t).replace(/[.,]/g,""),10);
+const wpQty = t => parseFloat(String(t).replace(",","."));
+
+function wpParsear(texto){
+    const lineas = texto.replace(/\*/g,"").split(/\r?\n/).map(l=>l.trim());
+    const catsNorm = categorias.map(c=>[normTxt(c),c]);
+    let cliente="", total=null, cat="", enNota=false;
+    const nota=[], items=[], ignoradas=[];
+    const reItem = /^[•·▪●\-–—\s]*(.+?)\s+(?:x\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*kg)\s*\(\s*\$\s*([\d.,]+)\s*\)/i;
+
+    for(const l of lineas){
+        if(!l) continue;
+        const mNota = l.match(/^(?:📝\s*)?nota\s*:\s*(.*)$/i);
+        if(mNota){ enNota=true; if(mNota[1]) nota.push(mNota[1]); continue; }
+        if(enNota){ nota.push(l); continue; }
+
+        const mCli = l.match(/cliente\s*:\s*(.+)$/i);
+        if(mCli){ cliente = mCli[1].trim(); continue; }
+
+        const mTot = l.match(/total\s*:?\s*\$?\s*([\d.,]+)/i);
+        if(mTot && !reItem.test(l)){ total = wpMoney(mTot[1]); continue; }
+
+        const mIt = l.match(reItem);
+        if(mIt){
+            const nombre = mIt[1].trim();
+            const kilo = mIt[3] !== undefined;
+            const cantidad = kilo ? wpQty(mIt[3]) : parseInt(mIt[2],10);
+            const sub = wpMoney(mIt[4]);
+            if(!(cantidad>0) || isNaN(sub)){ ignoradas.push(l); continue; }
+            let categoria = cat;
+            if(!categoria){
+                const pr = productos.find(p=>normTxt(p.nombre)===normTxt(nombre));
+                categoria = pr ? pr.categoria : "Otros";
+            }
+            items.push({nombre: nombre+(kilo?" (kg)":""), cantidad, precio: sub/cantidad, subtotal: sub, categoria, kilo});
+            continue;
+        }
+
+        const n = normTxt(l);
+        const hit = catsNorm.find(c=>c[0]===n);
+        if(hit){ cat = hit[1]; continue; }
+        if(/pedido|^-+$/.test(n) || /^[-–—_=\s]+$/.test(l)) continue;
+        if(/^[A-ZÁÉÍÓÚÑ ]{3,30}$/.test(l)){ cat = l.charAt(0)+l.slice(1).toLowerCase(); continue; }
+        ignoradas.push(l);
+    }
+    const suma = items.reduce((s,x)=>s+x.subtotal,0);
+    return {cliente: cliente||"CLIENTE", items, total: total!==null ? total : suma, suma, totalLeido: total!==null, nota: nota.join("\n"), ignoradas};
+}
+
+function abrirPegarImprimir(){
+    document.getElementById("wpTexto").value = "";
+    wpLeer();
+    abrirHoja("pegarImprimirSheet");
+}
+
+function wpLeer(){
+    const texto = document.getElementById("wpTexto").value;
+    const vista = document.getElementById("wpVista");
+    const btn = document.getElementById("wpBtn");
+    document.getElementById("wpMsg").innerText = "";
+    wpPedido = null;
+    btn.disabled = true; btn.style.opacity = ".45";
+    if(!texto.trim()){ vista.innerHTML = ""; return; }
+
+    const r = wpParsear(texto);
+    if(!r.items.length){
+        vista.innerHTML = '<p style="color:var(--danger);font-size:13px">No encontré productos. Tienen que venir con el formato: • Producto x6 ($40.800)</p>';
+        return;
+    }
+    let h = `<div style="font-size:13px;line-height:1.5;margin:4px 0 12px">
+        <div><b>Cliente:</b> ${escapeHtml(r.cliente)}</div>`;
+    r.items.forEach(x=>{
+        const c = x.kilo ? fmtNum(x.cantidad)+" kg" : "x"+x.cantidad;
+        h += `<div>• ${escapeHtml(x.nombre.replace(" (kg)",""))} ${c} — $${money(x.subtotal)}</div>`;
+    });
+    h += `<div style="margin-top:6px"><b>Total: $${money(r.total)}</b></div>`;
+    if(r.nota) h += `<div><b>Nota:</b> ${escapeHtml(r.nota)}</div>`;
+    if(r.totalLeido && r.total !== r.suma)
+        h += `<div style="color:var(--accent-2);margin-top:6px">⚠️ Ojo: los productos suman $${money(r.suma)} pero el pedido dice $${money(r.total)}. Se imprime el total del pedido.</div>`;
+    if(r.ignoradas.length)
+        h += `<div style="color:var(--accent-2);margin-top:6px">⚠️ No entendí estas líneas (no se imprimen): ${r.ignoradas.map(escapeHtml).join(" | ")}</div>`;
+    h += "</div>";
+    vista.innerHTML = h;
+    wpPedido = r;
+    btn.disabled = false; btn.style.opacity = "1";
+}
+
+async function wpImprimir(){
+    if(!wpPedido) return;
+    const btn = document.getElementById("wpBtn");
+    const msg = document.getElementById("wpMsg");
+    btn.disabled = true; btn.style.opacity = ".45";
+    const r = wpPedido;
+    const params = new URLSearchParams({
+        accion:"crear",
+        cliente:r.cliente,
+        detalle:r.nota,
+        total:String(r.total),
+        items:JSON.stringify(r.items.map(x=>({nombre:x.nombre,precio:x.precio,cantidad:x.cantidad,categoria:x.categoria})))
+    });
+    try{
+        const res = await fetch(PEDIDOS_API+"?"+params.toString(),{method:"GET",cache:"no-store"});
+        const data = await res.json();
+        if(!data.ok) throw new Error(data.error || "No se pudo registrar el pedido");
+        alert(`✅ Pedido #${data.numero} recibido.\n\nSe enviará automáticamente a la impresora.`);
+        document.getElementById("wpTexto").value = "";
+        wpLeer();
+        cerrarModales();
+    }catch(e){
+        console.error(e);
+        msg.style.color = "var(--danger)";
+        msg.innerText = "❌ No se pudo enviar. Revisá la conexión a internet y probá de nuevo.";
+        btn.disabled = false; btn.style.opacity = "1";
+    }
 }
 
 /* ===== Editar precios (se guardan en este dispositivo) ===== */

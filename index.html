@@ -413,7 +413,6 @@ img{max-width:100%;display:block}
             <button class="modo-btn active" id="btnBase" onclick="setModoPublico(false)">Precio Base</button>
             <button class="modo-btn" id="btnPublico" onclick="setModoPublico(true)">Venta al Público (+15%)</button>
         </div>
-        <button class="pegar-btn" onclick="abrirPegar()">📋 Pegar pedido</button>
         <button class="pegar-btn" onclick="abrirPegarImprimir()">🖨️ Pegar e imprimir</button>
         <button class="pegar-btn" onclick="abrirPrecios()">✏️ Editar precios</button>
     </div>
@@ -986,10 +985,25 @@ function wpParsear(texto){
     return {cliente: cliente||"CLIENTE", items, total: total!==null ? total : suma, suma, totalLeido: total!==null, nota: nota.join("\n"), ignoradas};
 }
 
-function abrirPegarImprimir(){
-    document.getElementById("wpTexto").value = "";
+async function abrirPegarImprimir(){
+    const ta = document.getElementById("wpTexto");
+    const msg = document.getElementById("wpMsg");
+    ta.value = "";
     wpLeer();
     abrirHoja("pegarImprimirSheet");
+    try{
+        const t = await navigator.clipboard.readText();
+        if(t && t.trim()){
+            ta.value = t;
+            wpLeer();
+        }else{
+            msg.style.color = "var(--accent-2)";
+            msg.innerText = "No hay nada copiado. Copiá el pedido de WhatsApp y volvé a tocar el botón.";
+        }
+    }catch(e){
+        msg.style.color = "var(--accent-2)";
+        msg.innerText = "No pude pegar solo. Tocá el cuadro, mantené apretado y elegí Pegar.";
+    }
 }
 
 function wpLeer(){

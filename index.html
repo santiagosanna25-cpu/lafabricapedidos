@@ -770,7 +770,7 @@ function render(){
                     <div class="name">${escapeHtml(p.nombre)}</div>
                     <div class="price">$${money(precio)}${p.kilo ? ` <small>/ kg</small>` : ""}</div>
                     <div class="product-actions">
-                        ${controlesHTML(i)}
+                        ${controlesHTML(i, true)}
                     </div>
                     ${variantes[i] ? `<button class="sabores-btn" onclick="abrirSabores(${i})">🧀 Elegir sabores${nSab ? " ("+nSab+")" : ""}</button>` : ""}
                 </div>

@@ -597,22 +597,22 @@ let ventaPublico = false;
 
 /* kilo:true → se vende por kilo: la cantidad puede tener decimales y el precio es por kg */
 const productos = [
-    {nombre:"Criollitos", precio:4800, img:"criollitos.jpg", categoria:"Quesos"},
-    {nombre:"Criollitos al vacío", precio:5100, img:"vacio.jpg", categoria:"Quesos"},
-    {nombre:"Queso criollo", precio:8500, img:"criollo.jpg", categoria:"Quesos"},
-    {nombre:"Criollo grande", precio:8800, img:"grande.jpg", categoria:"Quesos"},
+    {nombre:"Criollitos", precio:4900, img:"criollitos.jpg", categoria:"Quesos"},
+    {nombre:"Criollitos al vacío", precio:5200, img:"vacio.jpg", categoria:"Quesos"},
+    {nombre:"Queso Criollo Grande", precio:8700, img:"criollo.jpg", categoria:"Quesos"},
+    {nombre:"Criollo Grande Envasado", precio:8900, img:"grande.jpg", categoria:"Quesos"},
     {nombre:"Criollos medianos", precio:5800, img:"criollos.jpg", categoria:"Quesos"},
     {nombre:"Queso cáscara roja", precio:8500, img:"cascararoja.jpg", categoria:"Quesos"},
     {nombre:"Holanda", precio:8500, img:"holanda.jpg", categoria:"Quesos"},
     {nombre:"Queso semiduro", precio:9000, img:"semiduro.jpg", categoria:"Quesos"},
-    {nombre:"Queso criollo en barra", precio:10000, img:"barra.jpg", categoria:"Quesos", kilo:true},
-    {nombre:"Quesillo tradicional", precio:3600, img:"quesillo.jpg", categoria:"Quesillos"},
-    {nombre:"Quesillos postre", precio:19000, img:"Quesillos postre.jpg", categoria:"Quesillos"},
+    {nombre:"Queso criollo en barra", precio:11000, img:"barra.jpg", categoria:"Quesos", kilo:true},
+    {nombre:"Quesillo tradicional", precio:3700, img:"quesillo.jpg", categoria:"Quesillos"},
+    {nombre:"Quesillos postre", precio:20000, img:"Quesillos postre.jpg", categoria:"Quesillos"},
     {nombre:"Caciocavallo", precio:10000, img:"caciocavallo.jpg", categoria:"Quesillos"},
     {nombre:"Provoleta", precio:5500, img:"provoleta.jpg", categoria:"Quesillos"},
-    {nombre:"Quesillos x10", precio:19000, img:"quesillos10.jpg", categoria:"Quesillos"},
-    {nombre:"Rollitos de quesillo", precio:2200, img:"rollitos.jpg", categoria:"Quesillos"},
-    {nombre:"Rollitos x5", precio:11000, img:"rollitos5.jpg", categoria:"Quesillos"},
+    {nombre:"Quesillos x10", precio:20000, img:"quesillos10.jpg", categoria:"Quesillos"},
+    {nombre:"Rollitos de quesillo", precio:2250, img:"rollitos.jpg", categoria:"Quesillos"},
+    {nombre:"Rollitos x5", precio:11250, img:"rollitos5.jpg", categoria:"Quesillos"},
     {nombre:"Dulce de leche", precio:4500, img:"dulce.jpg", categoria:"Dulces"},
     {nombre:"Dulce de chayote", precio:4500, img:"chayote.jpg", categoria:"Dulces"},
     {nombre:"Higos en almíbar", precio:4500, img:"higos.jpg", categoria:"Dulces"},
@@ -624,7 +624,7 @@ const productos = [
 
 /* Sabores: cada producto de la lista genera una variante por sabor (se cargan al carrito como productos aparte) */
 const SABORES_PEDIDO = ["Natural","Orégano","Ají","Chimichurri","Provenzal","Albahaca","Pesto","Locoto","Pimienta negra"];
-const CON_SABORES = ["Criollitos","Criollitos al vacío","Criollos medianos","Queso criollo","Criollo grande","Queso criollo en barra"];
+const CON_SABORES = ["Criollitos","Criollitos al vacío","Criollos medianos","Queso Criollo Grande","Criollo Grande Envasado","Queso criollo en barra"];
 const variantes = {};
 productos.slice().forEach((p,bi)=>{
     if(!CON_SABORES.includes(p.nombre)) return;

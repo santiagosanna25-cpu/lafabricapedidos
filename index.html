@@ -636,6 +636,8 @@ productos.slice().forEach((p,bi)=>{
 
 let carrito = Array(productos.length).fill(0);
 const categorias = ["Quesos","Quesillos","Dulces","Salames"];
+// Conjunto vacío = mostrar todas las categorías; si tiene elementos, mostrar solo esas.
+const categoriasSeleccionadas = new Set();
 
 function precioFinal(p){
     if(p.precioPedido > 0) return p.precioPedido;
@@ -712,17 +714,23 @@ function actualizarTotal(){
 
 function renderCategories(){
     const bar = document.getElementById("categoryBar");
+    const todas = categoriasSeleccionadas.size === 0;
     bar.innerHTML = `
-        <button class="category-chip active" onclick="irCategoria('todas',this)">Todos</button>
-        ${categorias.map(c => `<button class="category-chip" onclick="irCategoria('${c}',this)">${c}</button>`).join("")}
+        <button class="category-chip ${todas ? "active" : ""}" aria-pressed="${todas}" onclick="irCategoria('todas')">Todos</button>
+        ${categorias.map(c => `<button class="category-chip ${categoriasSeleccionadas.has(c) ? "active" : ""}" aria-pressed="${categoriasSeleccionadas.has(c)}" onclick="irCategoria('${c}')">${c}</button>`).join("")}
     `;
 }
 
-function irCategoria(cat,btn){
-    document.querySelectorAll(".category-chip").forEach(b=>b.classList.remove("active"));
-    btn.classList.add("active");
-    const el = cat === "todas" ? document.getElementById("products") : document.getElementById("cat-"+cat);
-    if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
+function irCategoria(cat){
+    if(cat === "todas"){
+        categoriasSeleccionadas.clear();
+    }else if(categoriasSeleccionadas.has(cat)){
+        categoriasSeleccionadas.delete(cat);
+    }else{
+        categoriasSeleccionadas.add(cat);
+    }
+    renderCategories();
+    render();
 }
 
 function getBusqueda(){ return document.getElementById("busqueda").value.trim().toLowerCase(); }
@@ -734,6 +742,7 @@ function render(){
     let found = false;
 
     categorias.forEach(categoria=>{
+        if(categoriasSeleccionadas.size && !categoriasSeleccionadas.has(categoria)) return;
         const items = productos.map((p,i)=>({p,i})).filter(x =>
             x.p.categoria===categoria && !x.p.variante &&
             (!query || x.p.nombre.toLowerCase().includes(query))

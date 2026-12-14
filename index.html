@@ -1172,7 +1172,9 @@ function armarMensaje(){
         if(!seleccionados.length) return;
         m += `\n*${categoria.toUpperCase()}*\n`;
         seleccionados.forEach(({p,i})=>{
-            m += `• ${p.nombre} ${cantTxt(i)} ($${money(subtotal(i))})\n`;
+            const precioUnitario = precioFinal(p);
+            const unidad = esKilo(i) ? "/kg" : " c/u";
+            m += `• ${p.nombre} ${cantTxt(i)} — ${money(precioUnitario)}${unidad} — Subtotal: ${money(subtotal(i))}\n`;
         });
     });
 

@@ -648,22 +648,27 @@ function cantTxt(i){ return esKilo(i) ? fmtCant(i)+" kg" : "x"+carrito[i]; }
 function subtotal(i){ return Math.round(precioFinal(productos[i]) * carrito[i]); }
 function totalPedido(){ return productos.reduce((s,p,i)=>s+subtotal(i),0); }
 
-function controlesHTML(i, editable){
+function controlesHTML(i, editable, usarNatural=false){
+    // En la tarjeta principal, sumar el producto equivale a sumar sabor Natural.
+    const destino = usarNatural && variantes[i]
+        ? variantes[i][SABORES_PEDIDO.indexOf("Natural")]
+        : i;
+    const cantidad = carrito[destino];
     if(esKilo(i)){
         return `
-        <button class="qty-btn" onclick="cambiar(${i},-0.5)">−</button>
-        <input class="kg-input" type="text" inputmode="decimal" placeholder="0 kg" value="${carrito[i] ? fmtCant(i) : ""}" onfocus="this.select()" onchange="setKg(${i},this.value)">
-        <button class="qty-btn" onclick="cambiar(${i},0.5)">+</button>
-        <button class="plus10" onclick="cambiar(${i},1)">+1 kg</button>`;
+        <button class="qty-btn" onclick="cambiar(${destino},-0.5)">−</button>
+        <input class="kg-input" type="text" inputmode="decimal" placeholder="0 kg" value="${cantidad ? fmtNum(cantidad) : ""}" onfocus="this.select()" onchange="setKg(${destino},this.value)">
+        <button class="qty-btn" onclick="cambiar(${destino},0.5)">+</button>
+        <button class="plus10" onclick="cambiar(${destino},1)">+1 kg</button>`;
     }
     const centro = editable
-        ? `<input class="kg-input" type="text" inputmode="numeric" placeholder="0" value="${carrito[i] || ""}" onfocus="this.select()" onchange="setCantidad(${i},this.value)">`
-        : `<div class="qty-num">${carrito[i]}</div>`;
+        ? `<input class="kg-input" type="text" inputmode="numeric" placeholder="0" value="${cantidad || ""}" onfocus="this.select()" onchange="setCantidad(${destino},this.value)">`
+        : `<div class="qty-num">${cantidad}</div>`;
     return `
-        <button class="qty-btn" onclick="cambiar(${i},-1)">−</button>
+        <button class="qty-btn" onclick="cambiar(${destino},-1)">−</button>
         ${centro}
-        <button class="qty-btn" onclick="cambiar(${i},1)">+</button>
-        <button class="plus10" onclick="cambiar(${i},10)">+10</button>`;
+        <button class="qty-btn" onclick="cambiar(${destino},1)">+</button>
+        <button class="plus10" onclick="cambiar(${destino},10)">+10</button>`;
 }
 
 /* Cargar cantidad escribiendo (unidades enteras) */
@@ -753,7 +758,7 @@ function render(){
                     <div class="name">${escapeHtml(p.nombre)}</div>
                     <div class="price">$${money(precio)}${p.kilo ? ` <small>/ kg</small>` : ""}</div>
                     <div class="product-actions">
-                        ${controlesHTML(i, true)}
+                        ${controlesHTML(i, true, !!variantes[i])}
                     </div>
                     ${variantes[i] ? `<button class="sabores-btn" onclick="abrirSabores(${i})">🧀 Elegir sabores${nSab ? " ("+nSab+")" : ""}</button>` : ""}
                 </div>

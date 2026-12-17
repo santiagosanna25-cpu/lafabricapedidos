@@ -408,11 +408,7 @@ img{max-width:100%;display:block}
 
 <div class="modo-wrap">
     <div class="modo-box">
-        <div class="modo-label" id="modoTexto">LISTA ACTIVA: PRECIOS BASE</div>
-        <div class="modo-botones">
-            <button class="modo-btn active" id="btnBase" onclick="setModoPublico(false)">Precio Base</button>
-            <button class="modo-btn" id="btnPublico" onclick="setModoPublico(true)">Venta al Público (+15%)</button>
-        </div>
+        <div class="modo-label">LISTA ACTIVA: PRECIOS BASE</div>
         <button class="pegar-btn" onclick="abrirPegarImprimir()">🖨️ Pegar e imprimir</button>
         <button class="pegar-btn" onclick="abrirPrecios()">✏️ Editar precios</button>
     </div>
@@ -582,7 +578,7 @@ img{max-width:100%;display:block}
         <button class="close-btn" onclick="cerrarModales()">×</button>
     </div>
     <div class="drawer-body">
-        <div style="color:var(--muted);font-size:12px;margin-bottom:8px">Precio base. Los sabores usan el precio del producto y el +15% se calcula solo. El queso en barra se cobra por kilo.</div>
+        <div style="color:var(--muted);font-size:12px;margin-bottom:8px">Los sabores usan el precio del producto. El queso en barra se cobra por kilo.</div>
         <div id="preciosLista"></div>
         <button class="clear" onclick="resetPrecios()">Volver a los precios originales</button>
     </div>
@@ -592,8 +588,6 @@ img{max-width:100%;display:block}
 
 <script>
 const PEDIDOS_API = "https://script.google.com/macros/s/AKfycbzGB3lp8TNXR6PSYMMW75XvoFtqhZVFG_gw2QPzXR2mlw3R_X0w2-fhtBKYCAIcNjmCiw/exec";
-
-let ventaPublico = false;
 
 /* kilo:true → se vende por kilo: la cantidad puede tener decimales y el precio es por kg */
 const productos = [
@@ -642,8 +636,7 @@ const categoriasSeleccionadas = new Set();
 
 function precioFinal(p){
     if(p.precioPedido > 0) return p.precioPedido;
-    if(!ventaPublico) return p.precio;
-    return Math.round((p.precio * 1.15) / 100) * 100;
+    return p.precio;
 }
 
 /* ===== Helpers de cantidad (unidades o kilos) ===== */
@@ -681,17 +674,6 @@ function setCantidad(i,v){
     actualizarTotal();
     render();
     if(saborBase !== null) renderSabores();
-}
-
-function setModoPublico(activo){
-    ventaPublico = activo;
-    document.getElementById("btnBase").classList.toggle("active", !activo);
-    document.getElementById("btnPublico").classList.toggle("active", activo);
-    document.getElementById("modoTexto").innerText = activo
-        ? "LISTA ACTIVA: VENTA AL PÚBLICO (+15%)"
-        : "LISTA ACTIVA: PRECIOS BASE";
-    render();
-    actualizarTotal();
 }
 
 function money(n){ return n.toLocaleString('es-AR'); }
@@ -1295,9 +1277,10 @@ function verVista(vista){
 
 /* ================= PRODUCCIÓN ================= */
 const SABORES = ["Naturales","Orégano","Ají","Chimi","Provenzal","Albahaca","Pesto","Locoto","Pimienta"];
+const SABORES_BARRAS = [...SABORES, "Venezolano"];
 const SABORES_GRANDES = ["Naturales","Orégano","Ají","Provenzal","Chimi","Albahaca","Pimienta","Pesto"];
 const POR_TACHO = 15, CHICOS_POR_GRANDE = 2, CHICOS_POR_BARRA = 10, CHICOS_POR_MEDIANO = 1;
-const prod = {tachos:0, sabores:SABORES.map(()=>0), medianos:SABORES.map(()=>0), grandes:SABORES_GRANDES.map(()=>0), barras:SABORES.map(()=>0)};
+const prod = {tachos:0, sabores:SABORES.map(()=>0), medianos:SABORES.map(()=>0), grandes:SABORES_GRANDES.map(()=>0), barras:SABORES_BARRAS.map(()=>0)};
 const suma = a => a.reduce((x,y)=>x+y,0);
 
 function prodCtl(el,get,set){
@@ -1328,7 +1311,7 @@ function prodInit(){
     prodFilas("pSabores", SABORES, prod.sabores);
     prodFilas("pMedianos", SABORES, prod.medianos);
     prodFilas("pGrandes", SABORES_GRANDES, prod.grandes);
-    prodFilas("pBarras", SABORES, prod.barras);
+    prodFilas("pBarras", SABORES_BARRAS, prod.barras);
     prodCalc();
 }
 
@@ -1367,7 +1350,7 @@ function prodLimpiar(){
     prod.sabores = SABORES.map(()=>0);
     prod.medianos = SABORES.map(()=>0);
     prod.grandes = SABORES_GRANDES.map(()=>0);
-    prod.barras = SABORES.map(()=>0);
+    prod.barras = SABORES_BARRAS.map(()=>0);
     prodInit();
 }
 
@@ -1382,7 +1365,7 @@ function prodItems(d){
     items.push({nombre:"Total medianos", cantidad:d.nM, categoria:"QUESOS MEDIANOS"});
     SABORES_GRANDES.forEach((s,i)=>items.push({nombre:s, cantidad:prod.grandes[i], categoria:"QUESOS GRANDES"}));
     items.push({nombre:"Total grandes", cantidad:d.nG, categoria:"QUESOS GRANDES"});
-    SABORES.forEach((s,i)=>items.push({nombre:s, cantidad:prod.barras[i], categoria:"BARRAS"}));
+    SABORES_BARRAS.forEach((s,i)=>items.push({nombre:s, cantidad:prod.barras[i], categoria:"BARRAS"}));
     items.push({nombre:"Total barras", cantidad:d.nB, categoria:"BARRAS"});
     return items.filter(x=>x.cantidad>0);
 }

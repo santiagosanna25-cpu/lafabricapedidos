@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>La Fábrica · Gestión interna</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#101010;--panel:#191919;--line:#303030;--gold:#d6ad58;--muted:#aaa;--text:#f5f2eb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.wrap{width:min(100% - 32px,980px);margin:0 auto;padding:38px 0 60px}.brand{text-align:center;margin-bottom:30px}.brand-mark{width:54px;height:54px;border:1px solid #806a3d;border-radius:16px;display:grid;place-items:center;margin:0 auto 12px;color:var(--gold);font-size:27px}.brand h1{font-size:25px;letter-spacing:.08em;margin:0}.brand p{color:var(--muted);margin:4px 0}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 12px 36px #0004}.login{max-width:440px;margin:0 auto}.eyebrow{color:var(--gold);font-size:12px;font-weight:700;letter-spacing:.13em;text-transform:uppercase}h2{font-size:21px;margin:7px 0 5px}p{color:var(--muted)}label{display:block;font-size:13px;color:#d8d2c7;margin:18px 0 7px}input{width:100%;background:#101010;border:1px solid #3b3b3b;border-radius:10px;padding:13px;color:white;font:inherit}button{border:0;border-radius:10px;padding:12px 17px;background:var(--gold);color:#17130b;font-weight:750;font:inherit;cursor:pointer}button:disabled{opacity:.5;cursor:wait}.primary{width:100%;margin-top:16px}.muted-btn{background:#292929;color:#eee;border:1px solid #3a3a3a}.notice{font-size:13px;margin-top:14px;min-height:22px}.hidden{display:none!important}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.top h2{margin:0}.role{display:inline-block;border:1px solid #806a3d;color:var(--gold);padding:4px 9px;border-radius:999px;font-size:12px;font-weight:700}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}.stat{background:#121212;border:1px solid var(--line);border-radius:13px;padding:17px}.stat strong{display:block;font-size:27px;color:var(--gold)}.stat span{font-size:13px;color:var(--muted)}.section{margin-top:20px}.section h3{font-size:16px;margin:0 0 8px}.section p{margin:0}.admin{border-color:#705b32}.foot{text-align:center;color:#777;font-size:12px;margin-top:22px}
+@media(max-width:600px){.wrap{padding-top:25px}.panel{padding:19px}.grid{grid-template-columns:1fr}.top{align-items:flex-start}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="brand"><div class="brand-mark">LF</div><h1>LA FÁBRICA</h1><p>Gestión interna · De Familia Sanna</p></header>
+  <section id="login" class="panel login">
+    <div class="eyebrow">Acceso privado</div><h2>Entrar a La Fábrica</h2>
+    <p>Ingresá el correo con el que te invitaron. Te enviaremos un enlace seguro para iniciar sesión.</p>
+    <form id="loginForm"><label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="email" placeholder="nombre@correo.com" required><button class="primary" id="sendLink" type="submit">Enviar enlace de acceso</button></form>
+    <div id="loginMsg" class="notice" role="status"></div>
+  </section>
+  <section id="app" class="hidden">
+    <div class="panel">
+      <div class="top"><div><div class="eyebrow">Panel de trabajo</div><h2>Bienvenido a La Fábrica</h2><p id="userEmail" style="margin:4px 0 0"></p></div><div style="display:flex;align-items:center;gap:10px"><span id="role" class="role">FAMILIA</span><button id="logout" class="muted-btn" type="button">Salir</button></div></div>
+      <div class="grid">
+        <div class="stat"><strong id="customersCount">—</strong><span>Clientes registrados</span></div>
+        <div class="stat"><strong id="ordersCount">—</strong><span>Pedidos guardados</span></div>
+        <div class="stat"><strong id="productionCount">—</strong><span>Días de producción</span></div>
+      </div>
+      <div class="section"><h3>Conexión lista</h3><p>Tu sesión está iniciada y tu perfil fue reconocido. Estamos preparando los módulos de pedidos, producción e historial.</p></div>
+      <div id="adminPanel" class="section panel admin hidden"><div class="eyebrow">Solo administrador</div><h3>Administración</h3><p>Tu cuenta tiene permisos de administrador. La gestión de invitaciones y cuentas familiares continúa en Supabase Authentication.</p></div>
+      <div id="appMsg" class="notice" role="status"></div>
+    </div>
+  </section>
+  <div class="foot">La Fábrica · Acceso exclusivo para la familia</div>
+</main>
+<script>
+const SUPABASE_URL = "https://clwqnrhupatfgullmzwv.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_tqoDD7wXs5ieWzjKtJg_3g_lDeic_21";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const $ = (id) => document.getElementById(id);
+function message(id, text, error=false){$(id).textContent=text;$(id).style.color=error?"#ff9a9a":"#cdbb8e";}
+async function showApp(session){
+  if(!session){$("login").classList.remove("hidden");$("app").classList.add("hidden");return;}
+  $("login").classList.add("hidden");$("app").classList.remove("hidden");$("userEmail").textContent=session.user.email||"Usuario";
+  const {data:profile,error}=await db.from("profiles").select("role").eq("user_id",session.user.id).maybeSingle();
+  if(error){message("appMsg","No pudimos consultar tu perfil: "+error.message,true);return;}
+  if(!profile){message("appMsg","Tu usuario inició sesión, pero todavía no tiene un perfil asignado. Pedile al administrador que lo configure.",true);return;}
+  $("role").textContent=profile.role==="admin"?"ADMINISTRADOR":"FAMILIA";
+  $("adminPanel").classList.toggle("hidden",profile.role!=="admin");
+  const tables=[["customers","customersCount"],["orders","ordersCount"],["production_days","productionCount"]];
+  for(const [table,target] of tables){const {count,error:e}=await db.from(table).select("*",{count:"exact",head:true});$(target).textContent=e?"—":String(count??0);}
+}
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();const email=$("email").value.trim();$("sendLink").disabled=true;message("loginMsg","Enviando enlace...");
+  const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:window.location.href}});
+  $("sendLink").disabled=false;
+  if(error)message("loginMsg",error.message,true);else message("loginMsg","Listo. Revisá tu correo y abrí el enlace desde este dispositivo.");
+});
+$("logout").addEventListener("click",async()=>{await db.auth.signOut();});
+db.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>showApp(session),0);});
+db.auth.getSession().then(({data})=>showApp(data.session));
+</script>
+</body>
+</html>
